@@ -122,3 +122,8 @@ input,select,textarea{font:inherit}.stage{background:none}
 #story-previous,#undo-look,#redo-look{min-height:44px}
 #story-next{min-height:48px;font-weight:700;background:#fff1b5}
 @media(max-height:500px){#story-navigation{max-height:125px;overflow-y:auto;touch-action:pan-y}.scene-actions{gap:3px}.scene-actions button{min-height:32px;padding:3px 6px}}
+#magic-mirror{width:min(900px,94vw);max-height:92dvh;overflow:auto;padding:16px;border:3px solid #d6b36d;border-radius:24px;background:#fff6ef}
+#magic-mirror canvas{display:block;width:100%;height:auto;max-height:62dvh;object-fit:contain;border-radius:18px}
+#magic-mirror label{display:inline-flex;align-items:center;gap:8px;margin:8px}
+#magic-mirror select{font:inherit;min-height:44px;border:1px solid #d6a4bb;border-radius:12px;background:white}
+#magic-mirror button,#mirror-download{display:inline-block;min-height:44px;margin:6px;padding:10px;border-radius:14px}

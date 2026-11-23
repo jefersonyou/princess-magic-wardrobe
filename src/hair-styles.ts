@@ -1,3 +1,4 @@
+import {headFit} from './character-fit';
 import type Phaser from 'phaser';
 import type {CharacterId} from './characters';
 
@@ -114,8 +115,8 @@ function trimJoySideBuns(ctx:CanvasRenderingContext2D){
  ctx.restore();
 }
 
-export function hairTextureKey(scene:Phaser.Scene,hairId:string,characterId:CharacterId):string{
- const key=`worn-hair-${characterId}-${hairId}`;
+export function hairTextureKey(scene:Phaser.Scene,hairId:string,characterId:CharacterId,underHat=false):string{
+ const key=`worn-hair-${characterId}-${hairId}${underHat?'-hat':''}`;
  if(scene.textures.exists(key))return key;
  const spec=hairStyleById[hairId];
  if(!spec)return 'worn-'+hairId;
@@ -130,6 +131,7 @@ export function hairTextureKey(scene:Phaser.Scene,hairId:string,characterId:Char
   recolorHairImageData(img,characterId);
   ctx.putImageData(img,0,0);
  }
+ if(underHat)ctx.clearRect(0,0,280,57+(headFit[characterId]?.hatY||0));
  scene.textures.addCanvas(key,c);
  return key;
 }

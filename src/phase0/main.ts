@@ -1,3 +1,4 @@
+import {setupMagicMirror} from '../magic-mirror';
 import {writeSave,readJSON} from '../storage';
 import {fitFootline} from '../footline';
 import {CharacterRig,characters} from '../characters';
@@ -116,6 +117,7 @@ setupProportions(game);
 setupExperience(game,{start:()=>scene?.startWalk(),stop:()=>scene?.stopWalk()});
 
 setupStory();
+setupMagicMirror(game.canvas);
 
 window.addEventListener('joy-clear-outfit',event=>{cancel();if(!scene)return;scene.stopWalk();for(const id of [...scene.worn])if((event as CustomEvent<{allowedIds?:string[]}>).detail?.allowedIds?!((event as CustomEvent<{allowedIds:string[]}>).detail.allowedIds.includes(id)):garments[id].slot!=='shoes'){scene.worn.delete(id);scene.layers.get(id)!.setVisible(false)}host.dataset.worn=[...scene.worn].sort().join(',');updateWorn()});
 

@@ -146,7 +146,7 @@ export function applyWorn(scene:Phaser.Scene,worn:Set<string>,layers:Map<string,
   if(!hasWorn(id)&&!['neck','wrist'].includes(garments[id].slot))continue;
   const g=garments[id],image=layers.get(id)!;
   if(g.slot==='hair'){
-   image.setTexture(hairTextureKey(scene,id,character)).setPosition(0,0).setDisplaySize(280,440).setAngle(0).setDepth(g.layer);
+   image.setTexture(hairTextureKey(scene,id,character,worn.has('explorerHat'))).setPosition(0,0).setDisplaySize(280,440).setAngle(0).setDepth(g.layer);
   }else if(g.slot==='head'){
    image.setTexture(headTexture(scene,id,character)).setPosition(0,0).setDisplaySize(280,440).setAngle(0).setDepth(g.layer);
   }else if(g.slot==='neck'){
