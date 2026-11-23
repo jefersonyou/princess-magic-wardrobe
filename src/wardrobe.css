@@ -115,3 +115,10 @@ input,select,textarea{font:inherit}.stage{background:none}
 .character-options img{width:100%;height:145px;object-fit:contain;pointer-events:none;display:block}
 @media(max-width:500px){.character-options img{height:120px}}
 @media(orientation:portrait){.stage-zoom{right:5px;top:3px;padding:2px 4px;gap:2px}.stage-zoom button{min-height:26px;min-width:26px;padding:1px 6px;font-size:11px}.stage-zoom #zoom-reset{min-width:42px;font-size:10px;padding:1px 5px}}
+/* Phase 1: keep learning controls reachable on short touch screens. */
+#story-navigation{flex-wrap:wrap;gap:6px}
+#story-navigation label{display:flex;align-items:center;gap:6px;font-size:12px}
+#story-navigation input{width:22px;height:22px}
+#story-previous,#undo-look,#redo-look{min-height:44px}
+#story-next{min-height:48px;font-weight:700;background:#fff1b5}
+@media(max-height:500px){#story-navigation{max-height:125px;overflow-y:auto;touch-action:pan-y}.scene-actions{gap:3px}.scene-actions button{min-height:32px;padding:3px 6px}}
