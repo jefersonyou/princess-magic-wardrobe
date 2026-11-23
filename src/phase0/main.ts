@@ -19,7 +19,7 @@ const host=document.querySelector<HTMLElement>('#character')!;
 const density=Math.max(2,Math.min(devicePixelRatio,3));
 const itemList=document.querySelector<HTMLElement>('#items')!;
 const catalogLabel=document.querySelector<HTMLElement>('.wardrobe-heading span')!;
-catalogLabel.textContent='그림을 끌어 입히기 · 이름에서 목록 넘기기';
+catalogLabel.textContent='옷장을 위아래로 넘겨요 · 꾹 누른 뒤 끌어 입혀요';
 status.textContent='옷 그림을 조이에게 끌어다 입혀주세요.';
 let twoFingerScroll=false;
 let scrollTouchY=0;
@@ -42,7 +42,7 @@ itemList.addEventListener('touchmove',e=>{
 itemList.addEventListener('touchend',e=>{if(e.touches.length===0)twoFingerScroll=false},{passive:true});
 itemList.addEventListener('touchcancel',()=>{twoFingerScroll=false},{passive:true});
 let scene:WardrobeScene, guides=false;
-let drag:{id:GarmentId;pointer:number;ghost:HTMLElement;button:HTMLButtonElement;near:boolean}|null=null;
+let drag:{id:GarmentId;pointer:number;ghost:HTMLElement;button:HTMLButtonElement;near:boolean;touch:boolean;startX:number;startY:number;lastY:number;startedAt:number;intent:'pending'|'scroll'|'drag'}|null=null;
 function displayName(id:GarmentId){
  const g=garments[id];
  if(g.slot==='hair'){
@@ -85,9 +85,20 @@ class WardrobeScene extends Phaser.Scene {
 const game=new Phaser.Game({type:Phaser.CANVAS,parent:host,width:280*density,height:440*density,transparent:true,scale:{mode:Phaser.Scale.NONE,autoCenter:Phaser.Scale.NO_CENTER},scene:WardrobeScene,audio:{noAudio:true},render:{antialias:true}});
 function dropRadius(id:GarmentId){return Math.max(48,garments[id].radius*1.5)}
 function near(e:PointerEvent,id:GarmentId){const p=canvasPoint(game.canvas.getBoundingClientRect(),e.clientX,e.clientY),[x,y]=scene.anchorFor(id);return Math.hypot(p.x-x,bodyY(p.y)-y)<=dropRadius(id)}
-function move(e:PointerEvent){if(!drag||drag.pointer!==e.pointerId)return;const d=drag;d.near=canUse(d.id)&&near(e,d.id);const r=game.canvas.getBoundingClientRect();if(d.near){const [x,y]=scene.anchorFor(d.id);d.ghost.style.left=r.left+x*r.width/280+'px';d.ghost.style.top=r.top+visualY(y)*r.height/440+'px';d.ghost.style.opacity='0';}else{d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY-24+'px';d.ghost.style.opacity='1'}scene.highlight(d.id,d.near);status.textContent=d.near?'반짝이는 자리에 놓아주세요!':'옷을 알맞은 신체 부위로 옮겨주세요.'}
+function move(e:PointerEvent){if(!drag||drag.pointer!==e.pointerId)return;const d=drag;
+ if(d.touch){
+  const dx=e.clientX-d.startX,dy=e.clientY-d.startY;
+  if(d.intent==='pending'){
+   if(Math.hypot(dx,dy)<10)return;
+   const held=performance.now()-d.startedAt>=280;
+   d.intent=!held&&Math.abs(dy)>Math.abs(dx)*1.35?'scroll':'drag';
+  }
+  if(d.intent==='scroll'){itemList.scrollTop-=e.clientY-d.lastY;d.lastY=e.clientY;d.ghost.style.visibility='hidden';scene.clearPreview();status.textContent='옷장을 넘기고 있어요.';return}
+  d.ghost.style.visibility='visible';
+ }
+ d.near=canUse(d.id)&&near(e,d.id);const r=game.canvas.getBoundingClientRect();if(d.near){const [x,y]=scene.anchorFor(d.id);d.ghost.style.left=r.left+x*r.width/280+'px';d.ghost.style.top=r.top+visualY(y)*r.height/440+'px';d.ghost.style.opacity='0';}else{d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY-24+'px';d.ghost.style.opacity='1'}scene.highlight(d.id,d.near);status.textContent=d.near?'반짝이는 자리에 놓아주세요!':'옷을 알맞은 신체 부위로 옮겨주세요.'}
 function cancel(){if(!drag)return;drag.ghost.remove();drag=null;scene.clearPreview();status.textContent='옷장으로 돌아왔어요. 다시 시도해요.'}
-for(const id of ids){const g=garments[id],b=document.createElement('button');b.className='item';b.dataset.item=id;b.dataset.category=g.slot;b.disabled=true;b.innerHTML=`<div class="item-art">${thumbnail(id)}</div><span>${g.name}<br><small>${g.english}</small>${g.designer?'<small class="designer-credit">지안이가 디자인했어요</small>':''}</span>`;document.querySelector('#items')!.append(b);b.onpointerdown=e=>{if(e.pointerType==='touch'&&(e.target as HTMLElement).closest('span'))return;if(twoFingerScroll||drag||!e.isPrimary||e.button!==0)return;e.preventDefault();b.setPointerCapture(e.pointerId);const ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=b.querySelector('svg')!.outerHTML;document.body.append(ghost);drag={id,pointer:e.pointerId,ghost,button:b,near:false};move(e)};b.onpointermove=move;b.onpointerup=e=>{if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;scene.clearPreview();if(twoFingerScroll){d.ghost.remove();return}if(!canUse(id)){d.ghost.remove();storyReject(id);}else if(near(e,id)){scene.wear(id);magicSound();storyAttempt(id);d.ghost.remove();status.textContent=`${displayName(id)} 착용 완료`;}else{storyMiss();const r=b.getBoundingClientRect();const animation=d.ghost.animate([{left:d.ghost.style.left,top:d.ghost.style.top,opacity:1},{left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',opacity:0}],{duration:220});animation.onfinish=()=>d.ghost.remove();status.textContent='옷장으로 돌아왔어요. 다시 시도해요.'}b.releasePointerCapture(e.pointerId)};b.onpointercancel=cancel;b.onlostpointercapture=cancel;}
+for(const id of ids){const g=garments[id],b=document.createElement('button');b.className='item';b.dataset.item=id;b.dataset.category=g.slot;b.disabled=true;b.innerHTML=`<div class="item-art">${thumbnail(id)}</div><span>${g.name}<br><small>${g.english}</small>${g.designer?'<small class="designer-credit">지안이가 디자인했어요</small>':''}</span>`;document.querySelector('#items')!.append(b);b.onpointerdown=e=>{if(e.pointerType==='touch'&&(e.target as HTMLElement).closest('span'))return;if(twoFingerScroll||drag||!e.isPrimary||e.button!==0)return;e.preventDefault();b.setPointerCapture(e.pointerId);const ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=b.querySelector('svg')!.outerHTML;document.body.append(ghost);drag={id,pointer:e.pointerId,ghost,button:b,near:false,touch:e.pointerType==='touch',startX:e.clientX,startY:e.clientY,lastY:e.clientY,startedAt:performance.now(),intent:e.pointerType==='touch'?'pending':'drag'};if(drag.touch)ghost.style.visibility='hidden';move(e)};b.onpointermove=move;b.onpointerup=e=>{if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;scene.clearPreview();if(twoFingerScroll||d.intent!=='drag'){d.ghost.remove();if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId);return}if(!canUse(id)){d.ghost.remove();storyReject(id);}else if(near(e,id)){scene.wear(id);magicSound();storyAttempt(id);d.ghost.remove();status.textContent=`${displayName(id)} 착용 완료`;}else{storyMiss();const r=b.getBoundingClientRect();const animation=d.ghost.animate([{left:d.ghost.style.left,top:d.ghost.style.top,opacity:1},{left:r.left+r.width/2+'px',top:r.top+r.height/2+'px',opacity:0}],{duration:220});animation.onfinish=()=>d.ghost.remove();status.textContent='옷장으로 돌아왔어요. 다시 시도해요.'}b.releasePointerCapture(e.pointerId)};b.onpointercancel=cancel;b.onlostpointercapture=cancel;}
 document.querySelector<HTMLButtonElement>('#guides')!.onclick=()=>{guides=!guides;scene?.marks.setVisible(guides)};
 document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{cancel();if(!scene)return;scene.worn.clear();scene.layers.forEach(l=>l.setVisible(false));host.dataset.worn='';updateWorn();status.textContent='새로운 스타일을 만들어보세요.'};
 window.addEventListener('blur',cancel);const canvasFit=fitCharacterCanvas(game,host);const resize=new ResizeObserver(()=>{cancel();canvasFit.refit()});resize.observe(host);
