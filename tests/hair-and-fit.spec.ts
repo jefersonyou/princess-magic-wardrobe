@@ -2,8 +2,8 @@ import {test,expect} from '@playwright/test';
 import {ids,garments} from '../src/phase0/rig';
 import {hairIds} from '../src/hair-styles';
 
-test('catalog has 127 items (10 hairstyles, 9 bracelets) and zero duplicate SVG clipPath ids',async({page})=>{
- expect(ids).toHaveLength(127);
+test('catalog has 128 items (10 hairstyles, 9 bracelets) and zero duplicate SVG clipPath ids',async({page})=>{
+ expect(ids).toHaveLength(128);
  expect(ids.filter(id=>garments[id].slot==='hair')).toHaveLength(10);
  expect(ids.filter(id=>garments[id].slot==='wrist')).toHaveLength(9);
  await page.goto('/');
@@ -30,7 +30,7 @@ test('10 hairstyles match each selected character hair color and name, and persi
  async function wear(id:string){
   const b=page.locator(`[data-item="${id}"]`);
   await b.scrollIntoViewIfNeeded();
-  const r=(await b.locator('.item-art').boundingBox())!,c=(await page.locator('canvas').boundingBox())!;
+  const r=(await b.locator('.item-art').boundingBox())!,c=(await page.locator('#character canvas').boundingBox())!;
   await page.mouse.move(r.x+r.width/2,r.y+r.height/2);
   await page.mouse.down();
   const target=(await page.locator('#character').getAttribute('data-drop-anchor'))!.split(',').map(Number);

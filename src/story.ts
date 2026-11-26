@@ -1,3 +1,5 @@
+import {rewardEvent} from './rewards';
+import {expeditionAllows,expeditionAttempt} from './expedition';
 import {writeSave,readJSON} from './storage';
 import {episodes,episode,restoreProgress,type Progress} from './story-state';
 import {thumbnail,garments,ids} from './phase0/rig';
@@ -30,7 +32,7 @@ function say(id:string,next?:string){const epoch=++voiceEpoch;afterVoice=next||n
 function currentVoice(){return progress.complete?current().result:started?task().voice:current().intro}
 
 export function magicSound(){if(effects===0)return;try{audioContext??=new AudioContext();void audioContext.resume();const t=audioContext.currentTime;for(const [i,hz]of [660,880,1320].entries()){const o=audioContext.createOscillator(),g=audioContext.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(0,t+i*.07);g.gain.linearRampToValueAtTime(effects*.12,t+i*.07+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.07+.22);o.connect(g);g.connect(audioContext.destination);o.start(t+i*.07);o.stop(t+i*.07+.25)}}catch{}}
-export function canUse(id:string){if(active&&!progress.complete)return !pendingAdvance&&started&&task().ids.includes(id)&&!progress.partial.includes(id);return garments[id].atlas!=='adventure'||progress.unlocked.includes(id)||(active&&current().tasks.some(t=>t.ids.includes(id)))}
+export function canUse(id:string){const exploration=expeditionAllows(id);if(exploration!==null)return exploration;if(active&&!progress.complete)return !pendingAdvance&&started&&task().ids.includes(id)&&!progress.partial.includes(id);return garments[id].atlas!=='adventure'||progress.unlocked.includes(id)||(active&&current().tasks.some(t=>t.ids.includes(id)))}
 function filter(){const category=document.querySelector<HTMLElement>('[data-category-filter].active')?.dataset.categoryFilter||'all';document.querySelectorAll<HTMLButtonElement>('[data-item]').forEach(b=>{const id=b.dataset.item!;b.hidden=active?![...current().tasks.flatMap(t=>t.ids),'crown','explorerHat','bracelet',...(progress.complete?[current().reward]:[])].includes(id):(category!=='all'&&b.dataset.category!==category);const locked=!canUse(id);b.classList.toggle('locked',locked);b.setAttribute('aria-label',`${b.dataset.displayName||garments[id].name}${locked?(active?' · 안내를 기다려주세요':' · 이야기에서 획득'):''}`);b.setAttribute('aria-disabled',String(locked));b.disabled=document.querySelector<HTMLElement>('#character')!.dataset.ready!=='true'||(locked&&!active);});document.querySelector<HTMLElement>('.tabs')!.hidden=active}
 export function storyReject(id:string){
  if(!active||progress.complete||canUse(id))return false;
@@ -57,7 +59,7 @@ function render(){
 }
 function enter(index:number,caseId?:string){cancelAdvance();progress={...progress,stage:index,caseId:episode(index,caseId).id,step:0,complete:false,partial:[]};started=false;active=true;afterVoice=null;window.dispatchEvent(new CustomEvent('joy-clear-outfit',{detail:{allowedIds:[]}}));(document.querySelector('button[data-location="room"]') as HTMLButtonElement).click();setKingdomScene(index);save();render();say(current().intro)}
 
-export function storyAttempt(id:string){
+export function storyAttempt(id:string){expeditionAttempt();
  if(!active||!started||progress.complete||pendingAdvance)return;
  if(!task().ids.includes(id)){say('hint');return}
  // Compound instructions require all named items to remain equipped together.
@@ -65,8 +67,8 @@ export function storyAttempt(id:string){
  progress.partial=task().ids.filter(target=>worn.includes(target));
  if(!task().ids.every(target=>progress.partial.includes(target))){say('both');save();render();return}
  const reason=task().reasonVoice;
- pendingAdvance=()=>{progress.learned=[...new Set([...progress.learned,...task().word.toLowerCase().split(' + ')])];progress.step++;progress.partial=[];
- if(progress.step===current().tasks.length){progress.complete=true;progress.cleared=[...new Set([...progress.cleared,progress.stage])];progress.unlocked=[...new Set([...progress.unlocked,...current().tasks.flatMap(t=>t.ids),current().reward])];if(episodes.some(c=>c.id===progress.caseId))progress.completedCases=[...new Set([...progress.completedCases,progress.caseId])];say(details&&reason?reason:current().result,details&&reason?current().result:undefined)}else say(details&&reason?reason:task().voice,details&&reason?task().voice:undefined);save();render();};
+ pendingAdvance=()=>{const equipped=document.querySelector<HTMLElement>('#character')!.dataset.worn?.split(',')||[];if(!task().ids.every(id=>equipped.includes(id))){progress.partial=task().ids.filter(id=>equipped.includes(id));save();render();say(task().voice);return}progress.learned=[...new Set([...progress.learned,...task().word.toLowerCase().split(' + ')])];progress.step++;progress.partial=[];
+ if(progress.step===current().tasks.length){progress.complete=true;rewardEvent('story:'+progress.caseId,10,1);progress.cleared=[...new Set([...progress.cleared,progress.stage])];progress.unlocked=[...new Set([...progress.unlocked,...current().tasks.flatMap(t=>t.ids),current().reward])];if(episodes.some(c=>c.id===progress.caseId))progress.completedCases=[...new Set([...progress.completedCases,progress.caseId])];say(details&&reason?reason:current().result,details&&reason?current().result:undefined)}else say(details&&reason?reason:task().voice,details&&reason?task().voice:undefined);save();render();};
  save();document.querySelector('#story-note')!.textContent='✨ 잘했어요! 옷을 멋지게 입혔어요.';
  render();if(autoAdvance)advanceTimer=setTimeout(finishAdvance,1500);
 }

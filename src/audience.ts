@@ -1,0 +1,4 @@
+let audio:AudioContext|undefined;
+function volume(){try{const s=JSON.parse(localStorage.getItem('joy-sound')||'null');return typeof s?.effects==='number'?Math.max(0,Math.min(1,s.effects)):.5}catch{return .5}}
+export function prepareAudience(){if(!volume())return;try{audio??=new AudioContext();void audio.resume()}catch{}}
+export function applause(){if(!audio||!volume())return;const ctx=audio,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*1.8),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++){const t=i/ctx.sampleRate,pulse=Math.pow(Math.max(0,Math.sin(t*47)),8);data[i]=(Math.random()*2-1)*pulse*Math.max(0,1-t/1.8)*.14}const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;gain.gain.value=volume();source.connect(gain);gain.connect(ctx.destination);source.onended=()=>{source.disconnect();gain.disconnect()};source.start()}

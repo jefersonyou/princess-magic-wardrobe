@@ -1,3 +1,4 @@
+import {salon} from './salon-state';
 import {headFit} from './character-fit';
 import type Phaser from 'phaser';
 import type {CharacterId} from './characters';
@@ -83,8 +84,9 @@ function hslToRgb(h:number,s:number,l:number):[number,number,number]{
 }
 
 export function recolorHairImageData(image:ImageData,characterId:CharacterId){
- if(characterId==='joy')return image;
- const profile=hairColorProfiles[characterId],d=image.data;
+ if(characterId==='joy'&&salon.color==='original')return image;
+ const custom={black:[240,0,.0],brown:[25,.65,.03],gold:[45,.9,.2],pink:[330,.8,.12],purple:[274,1,.05],blue:[220,1,.06],silver:[240,.05,.3],rainbow:[0,1,.1]}[salon.color as string];
+ const profile=custom?{hue:custom[0],satScale:custom[1],satBias:0,lightLift:custom[2],lightGamma:salon.color==='black'?1.6:1}:hairColorProfiles[characterId],d=image.data;
  const srcCenterHue=274;
  for(let i=0;i<d.length;i+=4){
   if(d[i+3]===0)continue;
@@ -95,7 +97,7 @@ export function recolorHairImageData(image:ImageData,characterId:CharacterId){
   let dh=h-srcCenterHue;
   if(dh>180)dh-=360;
   if(dh<-180)dh+=360;
-  const targetH=profile.hue+dh*0.35;
+  const targetH=(salon.color==='rainbow'?(i/4/image.width/image.height)*360:profile.hue)+dh*0.35;
   const targetS=Math.max(0,Math.min(1,s*profile.satScale+(l<0.82?profile.satBias*(1-Math.abs(l-0.45)):0)));
   const targetL=Math.max(0.05,Math.min(0.95,Math.pow(l,profile.lightGamma)+profile.lightLift*(1-l)*0.85));
   const [nr,ng,nb]=hslToRgb(targetH,targetS,targetL);
@@ -116,7 +118,7 @@ function trimJoySideBuns(ctx:CanvasRenderingContext2D){
 }
 
 export function hairTextureKey(scene:Phaser.Scene,hairId:string,characterId:CharacterId,underHat=false):string{
- const key=`worn-hair-${characterId}-${hairId}${underHat?'-hat':''}`;
+ const key=`worn-hair-${characterId}-${hairId}${salon.color}${underHat?'-hat':''}`;
  if(scene.textures.exists(key))return key;
  const spec=hairStyleById[hairId];
  if(!spec)return 'worn-'+hairId;
@@ -126,7 +128,7 @@ export function hairTextureKey(scene:Phaser.Scene,hairId:string,characterId:Char
  const ctx=c.getContext('2d')!;ctx.scale(2,2);
  ctx.drawImage(src,sx,sy,sw,sh,spec.position[0],spec.position[1],spec.size[0],spec.size[1]);
  if(characterId!=='joy'&&spec.trimJoyBuns)trimJoySideBuns(ctx);
- if(characterId!=='joy'){
+ if(characterId!=='joy'||salon.color!=='original'){
   const img=ctx.getImageData(0,0,560,880);
   recolorHairImageData(img,characterId);
   ctx.putImageData(img,0,0);
@@ -151,7 +153,7 @@ export function hairThumbnailUrl(scene:Phaser.Scene,hairId:string,characterId:Ch
  const c=document.createElement('canvas');c.width=tw;c.height=th;
  const ctx=c.getContext('2d')!;
  ctx.drawImage(src,sx,sy,sw,sh,0,0,tw,th);
- if(characterId!=='joy'){
+ if(characterId!=='joy'||salon.color!=='original'){
   const img=ctx.getImageData(0,0,tw,th);
   recolorHairImageData(img,characterId);
   ctx.putImageData(img,0,0);

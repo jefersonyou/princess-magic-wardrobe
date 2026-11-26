@@ -127,3 +127,16 @@ input,select,textarea{font:inherit}.stage{background:none}
 #magic-mirror label{display:inline-flex;align-items:center;gap:8px;margin:8px}
 #magic-mirror select{font:inherit;min-height:44px;border:1px solid #d6a4bb;border-radius:12px;background:white}
 #magic-mirror button,#mirror-download{display:inline-block;min-height:44px;margin:6px;padding:10px;border-radius:14px}
+#expedition-panel{padding:12px;background:#fff4db;max-height:35dvh;overflow:auto;touch-action:pan-y}
+#expedition-panel button,#expedition-map button{min-height:44px;margin:5px;padding:10px}
+#expedition-map{max-width:90vw;max-height:90dvh;overflow:auto}
+#show-judging{display:none}body.show-mode #show-judging{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:#fff5e9;border-radius:16px;padding:6px;font-size:12px}#show-judging button,#show-theme{min-height:36px;font:inherit}#judge-result{margin:0;width:100%;text-align:center}
+#pet-room{width:min(580px,92vw);max-height:92dvh;overflow:auto;background:#fff4ed;border:3px solid #e5bf78;border-radius:24px;padding:18px}#pet-art{width:260px;height:260px;max-width:80vw;margin:auto;background-image:url('../public/art/magic-pets.png');background-size:300% 200%;background-repeat:no-repeat}#pet-room label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px}#pet-room input,#pet-room select,#pet-room button{font:inherit;min-height:44px;max-width:65%}
+#salon-dialog{padding:20px;border-radius:22px;max-width:90vw;background:#fff5ed}#salon-dialog label{display:flex;gap:12px;margin:12px}#salon-dialog select,#salon-dialog button{min-height:44px;font:inherit}
+#room-editor{width:min(950px,94vw);max-height:94dvh;overflow:auto;background:#fff4ec;border-radius:24px;padding:16px}#room-canvas{display:block;margin:auto;width:min(100%,85.714dvh);height:auto;touch-action:none}#room-editor button,#room-editor select{min-height:44px;font:inherit;margin:4px}.utility{flex-wrap:wrap;max-height:140px;overflow-y:auto;touch-action:pan-y}
+#pet-art{background-image:none}#pet-companion-view{position:absolute;width:clamp(70px,12vw,150px);height:auto;right:8%;bottom:20%;pointer-events:none;z-index:5}
+#duel-dialog{width:min(720px,92vw);max-height:92dvh;overflow:auto;background:#fff4ec;border-radius:22px}.duel-looks{display:flex;justify-content:center}.duel-looks figure{width:45%;margin:4px}.duel-looks img{width:100%;max-height:60dvh;object-fit:contain}#duel-close{min-height:44px}
+.stage.walking::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,#fff6c219 45%,transparent 60%);animation:joy-show-lights 2s ease-in-out infinite;z-index:0}@keyframes joy-show-lights{50%{transform:translateX(8%);opacity:.4}}@media(prefers-reduced-motion:reduce){.stage.walking::after{animation:none}}
+#gift-shop{max-width:90vw;max-height:90dvh;overflow:auto;border-radius:20px;padding:20px}#gift-shop button{min-height:44px;padding:10px;margin:6px}
+#character::before{transform:translate(-50%,calc(-50% + var(--walk-shadow-y,0px))) scale(var(--walk-shadow-scale,1))}
+#pet-art{display:block;margin:0 auto}
