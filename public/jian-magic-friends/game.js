@@ -38,20 +38,27 @@ function play(a,msg,s='💗',points=1){action=a;start=performance.now();say(msg)
 const cache={}
 function load(id){return cache[id]??=new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(i);i.src='assets/'+id+'.webp'})}
 async function dress(){
-let n=++epoch
-let [head,body,legs,shoe,bg]=await Promise.all([f.hair===6?'long':'h'+f.hair,'d'+(r===2?1:pyjama?2:f.dress),'legs','s'+(pyjama?6:f.shoe),'r'+r].map(load))
-if(n===epoch)art={head,body,legs,shoe,bg}
+let n=++epoch, outfit=r===2?1:pyjama?2:f.dress
+let [head,body,shoe,bg]=await Promise.all([f.hair===6?'long':'h'+f.hair,'d'+outfit,'worn'+(pyjama?6:f.shoe),'r'+r].map(load))
+if(n===epoch)art={head,body,shoe,bg,outfit}
 }
 const centers=[[248,354],[225,347],[232,344],[310,350],[235,339],[233,334]]
 function frame(t){
 if(!art.head)return
-let {head,body,legs,shoe}=art,dt=t-start,a=dt<1250?action:'',wave=Math.sin(t/480),long=f.hair===6
+let {head,body,shoe}=art,dt=t-start,a=dt<1250?action:'',wave=Math.sin(t/480),long=f.hair===6
 ctx.clearRect(0,0,700,900);ctx.save();ctx.translate(350,850)
 if(a==='춤')ctx.rotate(Math.sin(dt/100)*.16)
 if(a==='점프')ctx.translate(0,-125*Math.abs(Math.sin(dt/199)))
 ctx.translate(-350,-850)
-ctx.drawImage(legs,286,640,128,180)
-ctx.fillStyle="#fff0ef";for(let x of [316,384])ctx.fillRect(x-25,768,50,51);ctx.drawImage(shoe,282,761,136,89)
+// Both shoes share the same ankle and sole landmarks. Keep a small gap at the toes.
+for(const side of [-1,1]){
+  ctx.save()
+  const spread=({9:8,22:22,23:15,26:18,27:14})[art.outfit]??2
+  ctx.translate(350+side*spread,622)
+  ctx.rotate(side*((spread-2)/245-.015))
+  ctx.drawImage(shoe,side<0?0:150,0,150,400,side<0?-87:0,0,87,234)
+  ctx.restore()
+}
 let y=385+wave*3
 ctx.drawImage(body,190,y,320,284)
 ctx.save();ctx.translate(350,y)
