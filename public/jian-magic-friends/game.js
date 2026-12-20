@@ -37,7 +37,8 @@ function pop(symbol){for(let i=0;i<6;i++){let p=document.createElement('i');p.te
 function play(a,msg,s='💗',points=1){action=a;start=performance.now();say(msg);pop(s);tone();state.stars+=points;state.heart++;f.stats[2]=Math.min(100,f.stats[2]+4);f.stats[4]++;save()}
 const cache={}
 function load(id){return cache[id]??=new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(i);i.src='assets/'+id+'.webp'})}
-const ornaments='리본띠 진주띠 고양이 꽃띠 하트왕관 눈꽃왕관 장미화관 달왕관 딸기핀 나비핀 별핀 벚꽃핀'.split(' ')
+const ornaments='리본띠 진주띠 고양이 꽃띠 하트왕관 눈꽃왕관 장미화관 달왕관 딸기핀 나비핀 별핀 벚꽃핀 산타모자 루돌프 방울핀 사탕핀'.split(' ')
+const isBand=id=>id<8||id===12||id===13
 const anchors=[
   [0,-301,293,105,-164],[0,-302,290,109,-167],[0,-310,307,107,-170],
   [-14,-320,304,112,-169],[0,-326,314,115,-173],[0,-323,310,113,-176],[0,-273,267,97,-151]
@@ -45,14 +46,14 @@ const anchors=[
 function trinkets(){
   const legacy={'👑':4,'🎀':8,'🌼':11,'💎':9}[f.hat]
   if(legacy!==undefined){f[legacy<8?'band':'clip']=legacy;f.hat=0}
-  return [f.band,f.clip].map((id,k)=>Number.isInteger(id)&&id>=(k?8:0)&&id<(k?12:8)?id:null)
+  return [f.band,f.clip].map((id,k)=>Number.isInteger(id)&&id>=0&&id<ornaments.length&&isBand(id)===(k===0)?id:null)
 }
 function chooseOrnaments(){
   const add=dialog('머리띠와 핀을 함께 골라 봐!')
   const grid=document.createElement('div')
   grid.className='jewels';modal.append(grid)
   ornaments.forEach((label,id)=>{
-    const key=id<8?'band':'clip'
+    const key=isBand(id)?'band':'clip'
     const button=btn(grid,label,()=>{equip(key,f[key]===id?null:id);modal.close()},'@pin'+id)
     button.setAttribute('aria-pressed',String(f[key]===id))
   })
@@ -69,7 +70,12 @@ function adorn(){
   ctx.shadowBlur=4;ctx.shadowOffsetY=4
   if(art.band){
     const i=art.ids[0]
-    if(i<4){
+    if(i===12){
+      const w=width*1.07
+      ctx.drawImage(art.band,cx-w*.40,top-85,w,188)
+    }else if(i===13){
+      ctx.drawImage(art.band,cx-width*.64,top-76,width*1.28,256)
+    }else if(i<4){
       const w=width+(i===0?16:0), h=[189,198,222,201][i]
       const y=top+[4,-1,-31,-14][i]
       ctx.save()
@@ -86,9 +92,9 @@ function adorn(){
     }
   }
   if(art.clip){
-    const side=(f.leftPin?-1:1)*(art.ids[0]===0?-1:1)
-    const w=[98,89,86,91][art.ids[1]-8],h=w*art.clip.height/art.clip.width
-    ctx.translate((pinX-(art.ids[0]!==null&&art.ids[0]<4?12:0))*side,pinY+4)
+    const side=(f.leftPin?-1:1)*([0,12].includes(art.ids[0])?-1:1)
+    const w=[98,89,86,91,0,0,86,70][art.ids[1]-8],h=w*art.clip.height/art.clip.width
+    ctx.translate((pinX-([0,1,2,3,13].includes(art.ids[0])?12:0))*side,pinY+4)
     ctx.rotate(side*.38)
     ctx.drawImage(art.clip,-w/2,-h/2,w,h)
   }
@@ -106,6 +112,7 @@ function frame(t){
 if(!art.head)return
 let {head,body,shoe}=art,dt=t-start,a=dt<1250?action:'',wave=Math.sin(t/480),long=art.style===6
 ctx.clearRect(0,0,700,900);ctx.save();ctx.translate(350,850)
+if(!asleep&&art.ids[0]>=12)ctx.scale(.94,.94)
 if(a==='춤')ctx.rotate(Math.sin(dt/100)*.16)
 if(a==='점프')ctx.translate(0,-125*Math.abs(Math.sin(dt/199)))
 ctx.translate(-350,-850)
