@@ -37,15 +37,74 @@ function pop(symbol){for(let i=0;i<6;i++){let p=document.createElement('i');p.te
 function play(a,msg,s='💗',points=1){action=a;start=performance.now();say(msg);pop(s);tone();state.stars+=points;state.heart++;f.stats[2]=Math.min(100,f.stats[2]+4);f.stats[4]++;save()}
 const cache={}
 function load(id){return cache[id]??=new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(i);i.src='assets/'+id+'.webp'})}
+const ornaments='리본띠 진주띠 고양이 꽃띠 하트왕관 눈꽃왕관 장미화관 달왕관 딸기핀 나비핀 별핀 벚꽃핀'.split(' ')
+const anchors=[
+  [0,-301,293,105,-164],[0,-302,290,109,-167],[0,-310,307,107,-170],
+  [-14,-320,304,112,-169],[0,-326,314,115,-173],[0,-323,310,113,-176],[0,-273,267,97,-151]
+]
+function trinkets(){
+  const legacy={'👑':4,'🎀':8,'🌼':11,'💎':9}[f.hat]
+  if(legacy!==undefined){f[legacy<8?'band':'clip']=legacy;f.hat=0}
+  return [f.band,f.clip].map((id,k)=>Number.isInteger(id)&&id>=(k?8:0)&&id<(k?12:8)?id:null)
+}
+function chooseOrnaments(){
+  const add=dialog('머리띠와 핀을 함께 골라 봐!')
+  const grid=document.createElement('div')
+  grid.className='jewels';modal.append(grid)
+  ornaments.forEach((label,id)=>{
+    const key=id<8?'band':'clip'
+    const button=btn(grid,label,()=>{equip(key,f[key]===id?null:id);modal.close()},'@pin'+id)
+    button.setAttribute('aria-pressed',String(f[key]===id))
+  })
+  if(f.clip!=null)add('핀 반대쪽',()=>equip('leftPin',!f.leftPin))
+  add('모두 빼기',()=>{f.clip=null;equip('band',null)})
+  add('닫기')
+}
+function adorn(){
+  if(asleep)return
+  const [cx,top,width,pinX,pinY]=anchors[art.style]
+  ctx.save()
+  ctx.filter='none'
+  ctx.shadowColor='rgba(81,27,64,.34)'
+  ctx.shadowBlur=4;ctx.shadowOffsetY=4
+  if(art.band){
+    const i=art.ids[0]
+    if(i<4){
+      const w=width+(i===0?16:0), h=[189,198,222,201][i]
+      const y=top+[4,-1,-31,-14][i]
+      ctx.save()
+      ctx.beginPath()
+      ctx.moveTo(-230,-410);ctx.lineTo(230,-410)
+      ctx.lineTo(230,-180);ctx.quadraticCurveTo(cx,-102,-230,-180)
+      ctx.closePath();ctx.clip()
+      ctx.drawImage(art.band,cx-w/2+(i===0?9:0),y,w,h)
+      ctx.restore()
+    }else{
+      const w=width*[.63,.66,.91,.72][i-4]
+      const h=w*art.band.height/art.band.width*.9
+      ctx.drawImage(art.band,cx-w/2,Math.max(-373,top+68-h),w,h)
+    }
+  }
+  if(art.clip){
+    const side=(f.leftPin?-1:1)*(art.ids[0]===0?-1:1)
+    const w=[98,89,86,91][art.ids[1]-8],h=w*art.clip.height/art.clip.width
+    ctx.translate((pinX-(art.ids[0]!==null&&art.ids[0]<4?12:0))*side,pinY+4)
+    ctx.rotate(side*.38)
+    ctx.drawImage(art.clip,-w/2,-h/2,w,h)
+  }
+  ctx.restore()
+}
 async function dress(){
+const ids=trinkets(),style=f.hair
 let n=++epoch, outfit=r===2?1:pyjama?2:f.dress
 let [head,body,shoe,bg]=await Promise.all([f.hair===6?'long':'h'+f.hair,'d'+outfit,'worn'+(pyjama?6:f.shoe),'r'+r].map(load))
-if(n===epoch)art={head,body,shoe,bg,outfit}
+const [band,clip]=await Promise.all(ids.map(i=>i===null?null:load('pin'+i)))
+if(n===epoch)art={head,body,shoe,bg,outfit,band,clip,ids,style}
 }
 const centers=[[248,354],[225,347],[232,344],[310,350],[235,339],[233,334]]
 function frame(t){
 if(!art.head)return
-let {head,body,shoe}=art,dt=t-start,a=dt<1250?action:'',wave=Math.sin(t/480),long=f.hair===6
+let {head,body,shoe}=art,dt=t-start,a=dt<1250?action:'',wave=Math.sin(t/480),long=art.style===6
 ctx.clearRect(0,0,700,900);ctx.save();ctx.translate(350,850)
 if(a==='춤')ctx.rotate(Math.sin(dt/100)*.16)
 if(a==='점프')ctx.translate(0,-125*Math.abs(Math.sin(dt/199)))
@@ -65,7 +124,8 @@ ctx.save();ctx.translate(350,y)
 ctx.rotate(asleep?0:a==='인사'?Math.sin(dt/145)*.15:wave*.012)
 ctx.filter='hue-rotate('+f.color+'deg)'
 if(long)ctx.drawImage(head,-284,-320,562,750)
-else{let [x,b]=centers[f.hair];ctx.drawImage(head,-x,-b+10)}
+else{let [x,b]=centers[art.style];ctx.drawImage(head,-x,-b+10)}
+adorn()
 ctx.restore()
 if(asleep||t%4200<135||a==='웃음'){
 let gap=long?52:59
@@ -88,7 +148,7 @@ ctx.fillStyle='#ffebdf';ctx.beginPath();ctx.ellipse(350,h,25,19,0,0,7);ctx.fill(
 ctx.strokeStyle='#954f53';ctx.lineWidth=3;ctx.lineCap='round'
 ctx.beginPath();ctx.moveTo(339,h);ctx.quadraticCurveTo(350,h+8,361,h);ctx.stroke()
 }
-if(f.hat&&!asleep)ctx.fillText(f.hat,350,109)
+
 if(a==='eat'){ctx.save();ctx.translate(350,y-27);let scale=1-Math.floor(dt/420)*.31;ctx.scale(scale,scale);ctx.fillText(food,0,22);ctx.restore()}
 ctx.restore()
 
@@ -152,7 +212,7 @@ add('👟','신발',()=>{let pick=dialog('신발장');'구두 운동화 황금�
 outfits.forEach((l,j)=>add('@d'+j,l,()=>equip('dress',j)))
 markOutfit()}
 if(i===4){
-add('🎨','색깔',()=>equip('color',(f.color+45)%360));add('👑','장식',()=>{let pick=dialog('머리 장식');['👑','🎀','🌼','💎'].forEach(s=>pick(s,()=>equip('hat',s)));pick('벗기',()=>equip('hat',0))})
+add('🎨','색깔',()=>equip('color',(f.color+45)%360));add('@pin4','장식',chooseOrnaments)
 ;[6,0,1,2,3,4,5].forEach(j=>add('@h'+(j%6),['양갈래','생머리','단발','묶음','웨이브','땋기','긴 꼬리'][j],()=>equip('hair',j)))}
 if(i===5){
 add('👚','잠옷',()=>{pyjama=!pyjama;dress()});add('💡','조명',()=>area.style.filter=(dark=!dark)?'brightness(.52)':'');add('🛏️','이불',()=>{
@@ -173,7 +233,7 @@ canvas.onclick=()=>{if(!asleep)r===2?wash():play('웃음','간지러워!')}
 let last=0
 canvas.onpointermove=e=>{if(r===2&&e.buttons&&Date.now()-last>450){last=Date.now();wash()}}
 let drag
-bar.onpointerdown=e=>{let el=e.target.closest('button');if(!el||r===3&&e.pointerType==='touch')return;drag={el,x:e.clientX,y:e.clientY,left:bar.scrollLeft};el.setPointerCapture(e.pointerId)}
+bar.onpointerdown=e=>{let el=e.target.closest('button');if(!el||[3,4].includes(r)&&e.pointerType==='touch')return;drag={el,x:e.clientX,y:e.clientY,left:bar.scrollLeft};el.setPointerCapture(e.pointerId)}
 bar.onpointermove=e=>{if(!drag)return
 let dx=e.clientX-drag.x,dy=e.clientY-drag.y
 if(r===1&&(drag.feed||dy<-25&&-dy>Math.abs(dx))){drag.feed=true;let g=$('#ghost');g.textContent=foods[drag.el.dataset.food];g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'}
